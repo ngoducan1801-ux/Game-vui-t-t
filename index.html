@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Game Đố Vui Tết</title>
+
+<style>
+body{
+    font-family: Arial;
+    background: linear-gradient(to right, #ff2e2e, #ffcc00);
+    text-align:center;
+    color:white;
+}
+.box{
+    background: rgba(0,0,0,0.45);
+    padding:20px;
+    margin:40px auto;
+    width:90%;
+    max-width:420px;
+    border-radius:15px;
+}
+button{
+    width:100%;
+    padding:12px;
+    margin-top:8px;
+    font-size:16px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+}
+button:hover{background:gold}
+.info{
+    display:flex;
+    justify-content:space-between;
+    font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box" id="login">
+    <h2>🧧 GAME ĐỐ VUI TẾT 🧧</h2>
+    <input id="playerName" placeholder="Nhập tên" style="width:90%;padding:10px">
+    <br><br>
+    <button onclick="startGame()">VÀO CHƠI</button>
+</div>
+
+<div class="box" id="game" style="display:none">
+    <div class="info">
+        <span>⏱️ <span id="time">15</span>s</span>
+        <span>🔥 Combo: <span id="combo">0</span></span>
+        <span>🎯 <span id="score">0</span></span>
+    </div>
+    <h3 id="question"></h3>
+    <div id="answers"></div>
+</div>
+
+<div class="box" id="end" style="display:none">
+    <h2>🎉 HOÀN THÀNH 🎉</h2>
+    <p id="finalScore"></p>
+    <h3>🏆 BẢNG XẾP HẠNG</h3>
+    <ol id="leaderboard"></ol>
+</div>
+
+<script>
+const params=new URLSearchParams(location.search);
+const room=params.get("room")||"TET";
+
+// 👉 50 CÂU HỎI (ĐÃ TRỘN)
+const questions = [
+{
+q:"Vì sao người ta nói 'ăn Tết' chứ không phải 'chơi Tết'?",
+a:["Vì ăn nhiều", "Vì Tết gắn với sinh hoạt gia đình", "Do thói quen nói", "Vì ngày xưa nghèo"],
+correct:1
+},
+{
+q:"Phong tục xông đất có tác dụng gì theo quan niệm dân gian?",
+a:["Làm nhà vui", "Mở cửa năm mới", "Mang vận khí đầu năm", "Chúc Tết sớm"],
+correct:2
+},
+{
+q:"Nếu mùng 1 Tết rơi vào ngày mưa, dân gian thường cho là điềm gì?",
+a:["Năm xui", "Năm mất mùa", "Năm may mắn, mát mẻ", "Không có ý nghĩa"],
+correct:2
+},
+{
+q:"Món ăn nào giúp 'chống ngán' trong mâm cỗ Tết?",
+a:["Thịt kho", "Giò chả", "Dưa hành", "Bánh chưng"],
+correct:2
+},
+{
+q:"Bánh chưng và bánh dày xuất hiện từ thời vua nào?",
+a:["Vua Hùng", "Vua Lý", "Vua Trần", "Vua Lê"],
+correct:0
+},
+{
+q:"Vì sao bánh chưng thường được buộc lạt thành hình vuông?",
+a:["Cho đẹp", "Giữ chắc bánh", "Tượng trưng đất đai ổn định", "Do truyền thống"],
+correct:2
+},
+{
+q:"Người được mời xông đất thường có đặc điểm gì?",
+a:["Giàu có", "Hợp tuổi, vui vẻ", "Ăn nói hay", "Ở gần nhà"],
+correct:1
+},
+{
+q:"Màu đỏ ngày Tết tượng trưng cho điều gì?",
+a:["Tình yêu", "May mắn, xua tà", "Giàu sang", "Quyền lực"],
+correct:1
+},
+{
+q:"Tại sao ngày Tết người ta treo câu đối?",
+a:["Trang trí", "Thể hiện chữ đẹp", "Gửi lời chúc năm mới", "Theo phong trào"],
+correct:2
+},
+{
+q:"Tục lì xì ban đầu chủ yếu dành cho ai?",
+a:["Người lớn", "Trẻ em", "Khách đến nhà", "Người nghèo"],
+correct:1
+},
+{
+q:"Ở miền Bắc, hoa mai có phổ biến dịp Tết không?",
+a:["Rất phổ biến", "Chỉ nhà giàu mới có", "Không phổ biến", "Bắt buộc phải có"],
+correct:2
+},
+{
+q:"Việc 'cho chữ đầu năm' mang ý nghĩa gì?",
+a:["Cho vui", "Thể hiện học vấn", "Cầu học hành, đạo đức", "Trang trí nhà"],
+correct:2
+},
+{
+q:"Ngày mùng 3 Tết thường gắn với phong tục nào?",
+a:["Xông đất", "Hóa vàng", "Cúng giao thừa", "Chúc Tết thầy cô"],
+correct:3
+},
+{
+q:"Vì sao mâm ngũ quả không cố định 5 loại trên cả nước?",
+a:["Do khí hậu khác nhau", "Do giá cả", "Do phong tục gia đình", "Do luật lệ"],
+correct:0
+},
+{
+q:"Quan niệm 'đầu xuôi đuôi lọt' ám chỉ điều gì trong ngày Tết?",
+a:["Ăn ngon", "Mở đầu thuận lợi", "Chơi vui", "Tiêu tiền nhiều"],
+correct:1
+},
+{
+q:"Phong tục 'mừng tuổi' thể hiện điều gì?",
+a:["Cho tiền", "Cầu chúc điều tốt đẹp", "Giúp trẻ mua đồ", "Thể hiện quyền lực"],
+correct:1
+},
+{
+q:"Vì sao người ta tránh cãi nhau ngày đầu năm?",
+a:["Sợ mất vui", "Sợ xui cả năm", "Do phép lịch sự", "Do người đông"],
+correct:1
+},
+{
+q:"Tại sao người Việt thường về quê ăn Tết?",
+a:["Nghỉ học", "Nghỉ làm", "Sum họp gia đình", "Vì rẻ"],
+correct:2
+},
+{
+q:"Tết Nguyên Đán gắn với chu kỳ nào?",
+a:["Mặt Trời", "Mặt Trăng", "Âm lịch", "Dương lịch"],
+correct:2
+},
+{
+q:"Món thịt kho ngày Tết thường kho với gì?",
+a:["Khoai", "Trứng", "Rau", "Đậu"],
+correct:1
+},
+{
+q:"Theo quan niệm, ngày mùng 1 nên mặc quần áo màu gì?",
+a:["Tối", "Sặc sỡ", "May mắn, tươi sáng", "Màu đen"],
+correct:2
+},
+{
+q:"Lý do chính của việc dọn dẹp nhà trước Tết?",
+a:["Cho sạch", "Đón năm mới gọn gàng", "Rảnh rỗi", "Theo phong trào"],
+correct:1
+},
+{
+q:"Câu nào KHÔNG đúng về Tết truyền thống?",
+a:["Sum họp", "Tưởng nhớ tổ tiên", "Chỉ để nghỉ ngơi", "Chúc phúc"],
+correct:2
+},
+{
+q:"Tục cúng giao thừa diễn ra khi nào?",
+a:["Sáng mùng 1", "Trưa 30", "Đúng thời khắc chuyển năm", "Mùng 2"],
+correct:2
+},
+{
+q:"Tết có ý nghĩa lớn nhất là gì?",
+a:["Ăn ngon", "Nghỉ dài", "Bắt đầu mới", "Tiêu tiền"],
+correct:2
+},
+{
+q:"Phong tục nào thể hiện sự biết ơn tổ tiên?",
+a:["Lì xì", "Cúng Tết", "Chơi hội", "Du lịch"],
+correct:1
+},
+{
+q:"Câu 'Tết đến xuân về' nói đến điều gì?",
+a:["Thời tiết", "Sự khởi đầu", "Hoa nở", "Nghỉ học"],
+correct:1
+},
+{
+q:"Tại sao trẻ em thích Tết?",
+a:["Được nghỉ", "Được lì xì", "Được ăn ngon", "Tất cả đều đúng"],
+correct:3
+},
+{
+q:"Theo phong tục, ngày Tết không nên làm gì?",
+a:["Chúc Tết", "Cười nói", "Than nghèo kể khổ", "Ăn uống"],
+correct:2
+},
+{
+q:"Ý nghĩa của việc chúc Tết là gì?",
+a:["Nói cho vui", "Giữ phép lịch sự", "Gửi lời tốt đẹp", "Theo thói quen"],
+correct:2
+},
+{
+q:"Tết là dịp con người hướng tới điều gì?",
+a:["Tiền bạc", "Danh vọng", "Hy vọng mới", "So sánh hơn thua"],
+correct:2
+},
+{
+q:"Phong tục nào thể hiện sự đoàn kết?",
+a:["Ăn chung mâm", "Lì xì", "Chơi game", "Xem tivi"],
+correct:0
+},
+{
+q:"Vì sao gọi là Tết Nguyên Đán?",
+a:["Ngày đầu năm", "Ngày nghỉ", "Ngày vui", "Ngày lễ lớn"],
+correct:0
+},
+{
+q:"Tết có vai trò gì trong văn hóa Việt?",
+a:["Không quan trọng", "Lễ hội lớn nhất", "Chỉ là nghỉ", "Giống ngày thường"],
+correct:1
+},
+{
+q:"Lý do chính người ta chúc sức khỏe ngày Tết?",
+a:["Lịch sự", "Quan trọng hơn tiền bạc", "Theo phong trào", "Cho đủ câu"],
+correct:1
+},
+{
+q:"Điều gì làm Tết khác ngày thường?",
+a:["Ăn nhiều", "Nghi thức, ý nghĩa tinh thần", "Nghỉ học", "Xem pháo hoa"],
+correct:1
+},
+{
+q:"Phong tục Tết giúp con người điều gì?",
+a:["Quên quá khứ", "Gắn kết gia đình", "Tiêu tiền", "So sánh giàu nghèo"],
+correct:1
+},
+{
+q:"Vì sao Tết còn gọi là 'Tết đoàn viên'?",
+a:["Có nhiều khách", "Gia đình sum họp", "Nhiều người đi chơi", "Ăn chung"],
+correct:1
+},
+{
+q:"Tết mang tính chất gì rõ nhất?",
+a:["Vui chơi", "Tâm linh – văn hóa", "Mua sắm", "Ăn uống"],
+correct:1
+},
+{
+q:"Người Việt thường làm gì trước giao thừa?",
+a:["Ngủ sớm", "Dọn dẹp – cúng lễ", "Đi chơi", "Xem phim"],
+correct:1
+},
+{
+q:"Phong tục Tết giúp duy trì điều gì?",
+a:["Tiền bạc", "Bản sắc dân tộc", "Thói quen cũ", "Sự mê tín"],
+correct:1
+},
+{
+q:"Điều quan trọng nhất khi chơi game đố vui Tết là gì?",
+a:["Điểm cao", "Hiểu văn hóa", "Nhanh tay", "May mắn"],
+correct:1
+}
+];
+
+questions.sort(()=>Math.random()-0.5);
+
+let index=0,score=0,combo=0,time=15,timer;
+let player="";
+
+// ▶️ BẮT ĐẦU
+function startGame(){
+    player=document.getElementById("playerName").value;
+    if(!player){alert("Nhập tên đi 😆");return;}
+
+    document.getElementById("login").style.display="none";
+    document.getElementById("game").style.display="block";
+    nextQuestion();
+}
+
+// ▶️ HIỆN CÂU HỎI
+function nextQuestion(){
+    if(index>=questions.length){
+        endGame(); return;
+    }
+    time=15;
+    document.getElementById("time").innerText=time;
+    startTimer();
+
+    const q=questions[index];
+    document.getElementById("question").innerText=q.q;
+
+    const aDiv=document.getElementById("answers");
+    aDiv.innerHTML="";
+    q.a.forEach((ans,i)=>{
+        const b=document.createElement("button");
+        b.innerText=ans;
+        b.onclick=()=>check(i);
+        aDiv.appendChild(b);
+    });
+}
+
+// ⏱️ TIMER
+function startTimer(){
+    clearInterval(timer);
+    timer=setInterval(()=>{
+        time--;
+        document.getElementById("time").innerText=time;
+        if(time<=0){
+            clearInterval(timer);
+            combo=0;
+            document.getElementById("combo").innerText=combo;
+            index++;
+            nextQuestion();
+        }
+    },1000);
+}
+
+// ✅ KIỂM TRA
+function check(choice){
+    clearInterval(timer);
+    if(choice===questions[index].correct){
+        combo++;
+        score+=10+(combo*2);
+    }else{
+        combo=0;
+    }
+    document.getElementById("score").innerText=score;
+    document.getElementById("combo").innerText=combo;
+    index++;
+    nextQuestion();
+}
+
+// 🏁 KẾT THÚC
+function endGame(){
+    document.getElementById("game").style.display="none";
+    document.getElementById("end").style.display="block";
+    document.getElementById("finalScore").innerText=
+        player+" đạt "+score+" điểm";
+
+    saveScore();
+    showLeaderboard();
+}
+
+// 🏆 LƯU ĐIỂM
+function saveScore(){
+    let board=JSON.parse(localStorage.getItem(room+"_board"))||[];
+    board.push({name:player,score});
+    board.sort((a,b)=>b.score-a.score);
+    board=board.slice(0,5);
+    localStorage.setItem(room+"_board",JSON.stringify(board));
+}
+
+// 📊 HIỆN BXH
+function showLeaderboard(){
+    let board=JSON.parse(localStorage.getItem(room+"_board"))||[];
+    const list=document.getElementById("leaderboard");
+    list.innerHTML="";
+    board.forEach(p=>{
+        const li=document.createElement("li");
+        li.innerText=p.name+" – "+p.score+" điểm";
+        list.appendChild(li);
+    });
+}
+</script>
+
+</body>
+</html>
